@@ -309,6 +309,46 @@ services :
        - "8000:8000"
 
 
+## Make Kubernetes Deployment and Service file deploy.yml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment
+  labels:
+    app: todo-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: todo-app
+  template:
+    metadata:
+      labels:
+        app: todo-app
+    spec:
+      containers:
+      - name: todo-app
+        image: ajay2929/todo-app:01
+        ports:
+        - containerPort: 8000
+
+
+---
+
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-service
+spec:
+  type: NodePort
+  selector:
+    app: todo-app
+  ports:
+  - port: 8000
+    targetPort: 8000
+
 
 ## Step 11: Install Jenkins on Controller EC2 Using Docker
 
@@ -399,100 +439,29 @@ nohup java -jar agent.jar \
 
 Keep the agent process running while Jenkins jobs are using it.
 
-## Step 13: Create Jenkins Build Job
 
-1. Open Jenkins.
-2. Select **New Item**.
-3. Enter the job name: `django-todo-deployment`.
-4. Select **Freestyle project**.
-5. Open Configure.
-6. Under Build Steps, select **Execute shell**.
+Make Jenkins and GitHub integration 
+Manage Jenkins - Plugins - Git server
 
-Add the deployment script:
+For access token 
+GitHub - Profile - Developers - Personal Access token - Name - tick repo and workflow
 
-```bash
-sudo docker-compose down 
-sudo docker-compose up -d --forcerecreate --no-deps --build web
+Jenkins - Configure System - GitHub -name
+Add - Kind Secret Text - Credentials Sceret Git token 
 
-```
 
-```bash
-sudo docker ps
-```
 
-Save the job.
-
-Click **Build Now** to execute the deployment.
-
-## Step 14: Verify Deployment
-
-Check the Jenkins build status:
-
-```text
-Jenkins → Your Job → Build History → Console Output
-```
-
-Expected result:
-
-```text
-Finished: SUCCESS
-```
-
-Check Docker containers on the Agent EC2:
-
-```bash
-sudo docker ps
-```
-
-Open the application:
-
-```text
-http://YOUR_AGENT_PUBLIC_IP:8000/todos/
-```
-
-## After Making Changes to the Project
-
-### Method 1: Manual Deployment Using Jenkins
-
-1. Open Jenkins → Job → **Build Now**.
-2. Jenkins automatically:
-   - Builds a new Docker image.
-   - Removes the old `todo-app` container.
-   - Creates and runs a new container.
-   - Applies Django database migrations.
-3. Open the website to verify the changes.
-
-**Note:** Do not manually kill the container. The Jenkins deployment script handles container replacement.
-
-OR
-
-# Manually kill the container
-
-```bash
-sudo docker ps -a
-```
-
-To check whether port 8000 is in use:
-
-```bash
-sudo lsof -i :8000
-```
-
-Remove Old Container 
-```bash
-sudo docker kill (container id)
-```
-Open Jenkins → Job → **Build Now**.
-
----
-
-## Step 15: GitHub Commands
+GitHub Commands
 
 **Check modified files:**
-
 ```bash
+cd django app
+git remote - v 
+git remote set url origin (url)
+git remote -v
 git status
 ```
+
 
 **Add changes:**
 
@@ -511,6 +480,56 @@ git commit -m "Update Django application and Docker configuration"
 ```bash
 git push origin main
 ```
+
+## Step 13: Create Jenkins Build Job
+
+1. Open Jenkins.
+2. Select **New Item**.
+3. Enter the job name: `django-todo-deployment`.
+4. Select **Freestyle project**.
+5. Open Configure.
+Git - Git url - */(branch) - Credentials Select Own credentials for  Git integration 
+. Under Build Steps, select **Execute shell**.
+
+
+Add the deployment script:
+
+```bash
+sudo docker-compose down 
+sudo docker-compose up -d --forcerecreate --no-deps --build web
+```
+
+```bash
+sudo docker ps
+```
+
+Save the job.
+
+Click **Build Now** to execute the deployment.
+
+
+## Step 14: Verify Deployment
+
+Check the Jenkins build status:
+
+```text
+Jenkins → Your Job → Build History → Console Output
+```
+
+Expected result:
+
+```text
+Finished: SUCCESS
+``` 
+
+Open the application:
+
+```text
+http://YOUR_AGENT_PUBLIC_IP:8000/todos/
+```
+
+---
+
 
 ### Important: Keep Virtual Environment Excluded
 
@@ -539,6 +558,6 @@ This prevents your local Python virtual environment and unnecessary files from b
 
 ## Project Author
 
-**Suraj Yadav**
+**Ajay Yadav**
 
 DevOps Engineer | AWS | Docker | Jenkins | CI/CD
