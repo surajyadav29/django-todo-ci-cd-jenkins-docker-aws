@@ -1,50 +1,62 @@
 # Django Todo CI/CD Deployment Using AWS EC2, Docker and Jenkins
 
-A hands-on DevOps project demonstrating automated deployment of a Django Todo application using **AWS EC2, Docker, Jenkins, and GitHub**.
-
+A hands-on DevOps project demonstrating automated deployment of a Django Todo application using **Docker, Docker Compose, Jenkins CI/CD, Kubernetes, AWS EC2, Git and GitHub**.
+ 
 ## Project Overview
 
-This project automates the deployment of a Django Todo application using Jenkins CI/CD.
+This project implements an end-to-end CI/CD pipeline for a Django Todo application using Jenkins and GitHub integration.
 
-Whenever code is updated in GitHub, Jenkins can execute the deployment process on an EC2 Jenkins agent, build a Docker image, and deploy the updated application.
+Jenkins automates the application build and deployment process on AWS EC2 using Docker and Docker Compose.
+
+The application is also deployed using Kubernetes, demonstrating container orchestration through Kubernetes Deployments and Services.
 
 ## Technologies Used
 
-- AWS EC2
-- Amazon Linux
-- Git and GitHub
-- Python 3.12
-- Django
-- Docker
-- Jenkins
-- Linux
+- Cloud: AWS EC2, Amazon Linux
+- CI/CD: Jenkins
+- Version Control: Git, GitHub
+- Containerization: Docker, Docker Compose
+- Container Orchestration: Kubernetes
+- Application: Python 3.12, Django
+- Operating System: Linux
 
 ## Architecture
 
 ```text
-Developer
-    |
-    v
-GitHub Repository
-    |
-    v
-Jenkins Controller (EC2)
-    |
-    v
-Jenkins Agent (EC2)
-    |
-    v
-Docker Build
-    |
-    v
-Docker Container
-    |
-    v
-Django Todo Application
-    |
-    v
-Browser (Port 8000)
+
+    Developer
+            |
+            v
+      GitHub Repository
+            |
+            v
+     Jenkins Controller
+        (AWS EC2)
+            |
+            v
+       Jenkins Agent
+        (AWS EC2)
+            |
+            v
+       Docker Build
+            |
+            v
+      Docker Compose
+            |
+            v
+     Django Application
+            |
+            v
+       AWS EC2
+            |
+            v
+       Kubernetes
+   Deployment & Service
+            |
+            v
+       Application
 ```
+
 
 ## Step 1: Launch AWS EC2 Instances
 
@@ -284,6 +296,20 @@ Ensure Django allows the EC2 public IP in `ALLOWED_HOSTS`.
 
 Stop the directly running Django development server before using the same host port for Docker.
 
+## Step make docker compose file for automate changes 
+
+docker-compose.yml
+
+version : "3
+3"
+services :
+  web :
+    build: . 
+    ports : 
+       - "8000:8000"
+
+
+
 ## Step 11: Install Jenkins on Controller EC2 Using Docker
 
 Install Java 21:
@@ -385,12 +411,9 @@ Keep the agent process running while Jenkins jobs are using it.
 Add the deployment script:
 
 ```bash
-cd /home/ec2-user/django-todo-ci-cd-jenkins-docker-aws
-sudo docker build -t todo .
-sudo docker stop todo-app || true
-sudo docker rm todo-app || true
-sudo docker run -d -p 8000:8000 --name todo-app todo
-sudo docker exec todo-app python manage.py migrate
+sudo docker-compose down 
+sudo docker-compose up -d --forcerecreate --no-deps --build web
+
 ```
 
 ```bash
