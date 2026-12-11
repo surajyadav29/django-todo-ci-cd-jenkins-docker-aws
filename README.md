@@ -1,64 +1,94 @@
-# Django Todo CI/CD Deployment Using AWS EC2, Docker and Jenkins
+Django Todo CI/CD Deployment Using AWS EC2, Docker, Docker Compose, Jenkins and Kubernetes
 
-A hands-on DevOps project demonstrating automated deployment of a Django Todo application using **Docker, Docker Compose, Jenkins CI/CD, Kubernetes, AWS EC2, Git and GitHub**.
- 
-## Project Overview
+A hands-on DevOps project demonstrating an end-to-end CI/CD pipeline for deploying a Django Todo application using AWS EC2, Docker, Docker Compose, Jenkins, Kubernetes, Git and GitHub.
 
-This project implements an end-to-end CI/CD pipeline for a Django Todo application using Jenkins and GitHub integration.
+Project Overview
 
-Jenkins automates the application build and deployment process on AWS EC2 using Docker and Docker Compose.
+This project implements an automated CI/CD pipeline for a Django Todo application using Jenkins and GitHub integration.
 
-The application is also deployed using Kubernetes, demonstrating container orchestration through Kubernetes Deployments and Services.
+Whenever code is updated and pushed to GitHub, Jenkins can automatically trigger a deployment process on an AWS EC2 Jenkins Agent.
 
-## Technologies Used
+Jenkins automates the application build and deployment process using Docker and Docker Compose.
 
-- Cloud: AWS EC2, Amazon Linux
+The project also demonstrates a separate Kubernetes deployment approach using Kubernetes Deployments and Services to manage application containers.
+
+Technologies Used
+
+- Cloud Platform: AWS EC2
+- Operating System: Amazon Linux
 - CI/CD: Jenkins
 - Version Control: Git, GitHub
 - Containerization: Docker, Docker Compose
+- Container Registry: Docker Hub
 - Container Orchestration: Kubernetes
 - Application: Python 3.12, Django
-- Operating System: Linux
+- Application Server: Gunicorn
+- Automation: Jenkins Freestyle Project
+- Infrastructure: AWS Security Groups
 
-## Architecture
+Architecture
 
-```text
+Approach 1: Jenkins + Docker Compose
 
-    Developer
-            |
-            v
-      GitHub Repository
-            |
-            v
-     Jenkins Controller
-        (AWS EC2)
-            |
-            v
-       Jenkins Agent
-        (AWS EC2)
-            |
-            v
-       Docker Build
-            |
-            v
-      Docker Compose
-            |
-            v
-     Django Application
-            |
-            v
-       AWS EC2
-            |
-            v
-       Kubernetes
-   Deployment & Service
-            |
-            v
-       Application
-```
+Developer
+    |
+    v
+GitHub Repository
+    |
+    v
+Jenkins Controller (AWS EC2)
+    |
+    v
+Jenkins Agent (AWS EC2)
+    |
+    v
+Git Checkout
+    |
+    v
+Docker Image Build
+    |
+    v
+Docker Compose
+    |
+    v
+Django Todo Application
+    |
+    v
+AWS EC2 Application Server
 
+Approach 2: Jenkins + Kubernetes
 
-## Step 1: Launch AWS EC2 Instances
+Developer
+    |
+    v
+GitHub Repository
+    |
+    v
+Jenkins Controller
+    |
+    v
+Jenkins Agent
+    |
+    v
+Docker Image Build
+    |
+    v
+Docker Hub
+    |
+    v
+Kubernetes Cluster
+    |
+    v
+Deployment and Service
+    |
+    v
+Django Todo Application
+
+Both approaches are separate deployment methods demonstrated in the same project.
+
+---
+
+Step 1: Launch AWS EC2 Instances
 
 Launch two Amazon Linux EC2 instances:
 
@@ -67,133 +97,110 @@ Launch two Amazon Linux EC2 instances:
 
 Configure the required Security Group rules.
 
-| Port | Purpose |
-|---|---|
-| 22 | SSH access |
-| 8000 | Django application |
-| 8080 | Jenkins web interface |
+Port| Purpose
+22| SSH access
+8000| Django application
+8080| Jenkins web interface
+30080| Kubernetes NodePort
 
-Restrict access to these ports to trusted IP addresses or security groups wherever possible.
+Restrict SSH, Jenkins and application access to trusted IP addresses or security groups wherever possible.
 
 Connect to EC2:
 
-```bash
 ssh -i "your-key.pem" ec2-user@YOUR_PUBLIC_IP
-```
 
-## Step 2: Install Git and Clone Repository
+Step 2: Install Git and Clone Repository
 
 Install Git:
 
-```bash
 sudo yum install -y git
-```
 
 Clone the repository:
 
-```bash
 git clone https://github.com/surajyadav29/django-todo-ci-cd-jenkins-docker-aws.git
-```
 
-Go to the project directory:
+Navigate to the project directory:
 
-```bash
 cd django-todo-ci-cd-jenkins-docker-aws
-```
 
-## Step 3: Install Python 3.12
+Step 3: Install Python 3.12
 
 Install Python:
 
-```bash
 sudo yum install -y python3.12 python3.12-pip
-```
 
-Check the version:
+Check Python version:
 
-```bash
 python3.12 --version
-```
 
 Create a virtual environment:
 
-```bash
 python3.12 -m venv venv
-```
 
 Activate it:
 
-```bash
 source venv/bin/activate
-```
 
-## Step 4: Install Project Requirements
+Step 4: Install Project Requirements
 
 Upgrade pip:
 
-```bash
 python -m pip install --upgrade pip
-```
 
 Install project dependencies:
 
-```bash
 pip install -r requirements.txt
-```
 
 Check Django version:
 
-```bash
 python -m django --version
-```
 
-## Step 5: Configure Django Settings
+Step 5: Configure Django Settings
 
 Open the settings file:
 
-```bash
 nano todoApp/settings.py
-```
 
-Update `ALLOWED_HOSTS`:
+Configure ALLOWED_HOSTS:
 
-```python
-ALLOWED_HOSTS = ['YOUR_PUBLIC_IP', 'localhost', '127.0.0.1']
-```
+ALLOWED_HOSTS = [
+    'YOUR_PUBLIC_IP',
+    'localhost',
+    '127.0.0.1'
+]
+
+For production, also configure DEBUG=False and store SECRET_KEY in environment variables instead of committing secrets to GitHub.
 
 Save the file.
 
-## Step 6: Check Django and Apply Migrations
+Step 6: Check Django and Apply Migrations
 
-Check the Django configuration:
+Check Django configuration:
 
-```bash
 python manage.py check
-```
 
 Apply database migrations:
 
-```bash
 python manage.py migrate
-```
 
-Start the server
+Test the Django application:
 
-```bash
 python manage.py runserver 0.0.0.0:8000
-```
 
-## Step 7: Create Dockerfile
+Access the application:
+
+http://YOUR_PUBLIC_IP:8000/todos/
+
+Stop the development server before starting Docker on the same host port.
+
+Step 7: Create Dockerfile
 
 Create the Dockerfile:
 
-```bash
 nano Dockerfile
-```
 
 Add the following configuration:
 
-```dockerfile
 FROM python:3.12
 
 WORKDIR /app
@@ -207,30 +214,26 @@ COPY . .
 EXPOSE 8000
 
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
-```
 
-### Dockerfile Explanation
 
-| Instruction | Purpose |
-|---|---|
-| FROM | Selects the Python base image |
-| WORKDIR | Sets the working directory |
-| COPY | Copies project files |
-| RUN | Executes commands during image creation |
-| EXPOSE | Documents the application port |
-| CMD | Starts the Django application |
+Dockerfile Explanation
 
-## Step 8: Create .dockerignore
+Instruction| Purpose
+FROM| Selects the Python base image
+WORKDIR| Sets the working directory
+COPY| Copies project files
+RUN| Executes commands during image creation
+EXPOSE| Documents the application port
+CMD| Starts the Django application
 
-Create the `.dockerignore` file:
+Step 8: Create .dockerignore
 
-```bash
+Create the file:
+
 nano .dockerignore
-```
 
 Add:
 
-```text
 venv/
 .venv/
 __pycache__/
@@ -241,80 +244,125 @@ __pycache__/
 *.sqlite3
 .vscode/
 .idea/
-```
 
 This prevents unnecessary files from being included in the Docker build context.
 
-## Step 9: Build Docker Image
+Step 9: Install Docker on Jenkins Agent
 
-Install Docker if it is not already installed:
+Install Docker:
 
-```bash
 sudo yum install -y docker
-```
 
-Start Docker:
+Start and enable Docker:
 
-```bash
-sudo systemctl start docker
-sudo systemctl enable docker
-```
+sudo systemctl enable --now docker
 
-Build the image:
+Add the ec2-user to the Docker group:
 
-```bash
-sudo docker build -t todo .
-```
+sudo usermod -aG docker ec2-user
+
+Log out and log back in for the group changes to take effect.
+
+Verify Docker:
+
+docker --version
+
+Verify Docker Compose:
+
+docker compose version
+
+The Jenkins Agent must have Docker and Docker Compose installed because deployment commands execute on the Agent.
+
+Note: Docker group access grants root-level privileges. Only trusted users should have this permission.
+
+Step 10: Build and Run Docker Image
+
+Build the Docker image:
+
+docker build -t todo .
 
 Check Docker images:
 
-```bash
-sudo docker images
-```
-
-## Step 10: Run Docker Container
+docker images
 
 Run the application:
 
-```bash
-sudo docker run -d -p 8000:8000 --name todo-app todo
-```
+docker run -d -p 8000:8000 --name todo-app todo
 
 Check running containers:
 
-```bash
-sudo docker ps
-```
+docker ps
 
 Access the application:
 
-```text
 http://YOUR_PUBLIC_IP:8000/todos/
-```
 
-Ensure Django allows the EC2 public IP in `ALLOWED_HOSTS`.
+Stop the test container before using Docker Compose on the same host port:
 
-Stop the directly running Django development server before using the same host port for Docker.
+docker stop todo-app
 
-## Step make docker compose file for automate changes 
+docker rm todo-app
 
-docker-compose.yml
+Step 11: Create Docker Compose File
 
-version : "3
-3"
-services :
-  web :
-    build: . 
-    ports : 
-       - "8000:8000"
+Create the file:
 
+nano docker-compose.yml
 
-## Make Kubernetes Deployment and Service file deploy.yml
+Add:
+
+services:
+  web:
+    build: .
+    container_name: todo-app
+    ports:
+      - "8000:8000"
+ 
+
+Start the application:
+
+docker compose up -d --build
+
+Check containers:
+
+docker compose ps
+
+View logs:
+
+docker compose logs -f
+
+Stop services:
+
+docker compose down
+
+Docker Compose automatically rebuilds the image when instructed with "--build".
+
+Step 12: Create Kubernetes Deployment and Service
+
+For a separate Kubernetes deployment, build the Docker image and push it to Docker Hub.
+
+Build the image:
+
+docker build -t ajay2929/todo-app:01 .
+
+Login to Docker Hub:
+
+docker login
+
+Push the image:
+
+docker push ajay2929/todo-app:01
+
+Create the Kubernetes manifest:
+
+vi deploy.yml
+
+Add:
 
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: deployment
+  name: todo-deployment
   labels:
     app: todo-app
 spec:
@@ -328,106 +376,115 @@ spec:
         app: todo-app
     spec:
       containers:
-      - name: todo-app
-        image: ajay2929/todo-app:01
-        ports:
-        - containerPort: 8000
-
-
+        - name: todo-app
+          image: ajay2929/todo-app:01
+          ports:
+            - containerPort: 8000
 ---
-
-
 apiVersion: v1
 kind: Service
 metadata:
   name: todo-service
 spec:
-  type: NodePort
   selector:
     app: todo-app
   ports:
-  - port: 8000
-    targetPort: 8000
+    - port: 8000
+      targetPort: 8000
 
+Deploy Kubernetes Resources
 
-## Step 11: Install Jenkins on Controller EC2 Using Docker
+Apply the configuration:
 
-Install Java 21:
+kubectl apply -f deploy.yml
 
-```bash
-sudo yum install java-21-amazon-corretto-headless -y
-```
+Check Deployments:
 
-Verify Java:
+kubectl get deployments
 
-```bash
-java -version
-```
+Check Pods:
 
-Pull the Jenkins image:
+kubectl get pods
 
-```bash
-sudo docker pull jenkins/jenkins:latest
-```
+Check Services:
+
+kubectl get services
+
+Check application logs:
+
+kubectl logs -l app=todo-app
+
+Check deployment status:
+
+kubectl rollout status deployment/todo-deployment
+
+Important Kubernetes Notes
+
+- A Kubernetes cluster must be installed and running before executing these commands.
+- Configure kubectl to connect to the correct cluster.
+- Kubernetes nodes must be able to pull the Docker Hub image.
+- Configure network and Security Group access for NodePort.
+- Three replicas using separate SQLite databases will not share application data. Use a shared database for a multi-replica deployment.
+
+Step 13: Install Jenkins on Controller EC2 Using Docker
+
+Pull Jenkins LTS:
+
+sudo docker pull jenkins/jenkins:lts
 
 Run Jenkins with persistent storage:
 
-```bash
-sudo docker run -d -p 8080:8080 docker.io/jenkins/jenkins:latest
-```
+sudo docker run -d \
+--name jenkins \
+--restart unless-stopped \
+-p 8080:8080 \
+-v jenkins_home:/var/jenkins_home \
+jenkins/jenkins:lts
 
 Check the container:
 
-```bash
 sudo docker ps
-```
 
 Get the initial administrator password:
 
-```bash
-sudo docker exec (container id) cat /var/jenkins_home/secrets/initialAdminPassword
-```
+sudo docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 
 Open Jenkins:
 
-```text
 http://YOUR_CONTROLLER_PUBLIC_IP:8080
-```
 
-Unlock Jenkins, install the suggested plugins, and create your administrator account.
+Unlock Jenkins, install suggested plugins and create the administrator account.
 
-## Step 12: Configure Jenkins Agent
+The Jenkins Docker image includes its own Java runtime. Installing Java separately on the controller host is not necessary just to run the Jenkins container.
+
+Step 14: Configure Jenkins Agent
 
 In Jenkins, navigate to:
 
-```text
 Manage Jenkins → Nodes → New Node
-```
 
-Configure the agent:
+Configure:
 
-| Setting | Value |
-|---|---|
-| Name | todo-agent |
-| Remote Root Directory | /home/ec2-user |
-| Labels | todo |
-| Launch method | Launch agent by connecting it to the controller |
+Setting| Value
+Name| todo-agent
+Remote Root Directory| /home/ec2-user
+Labels| todo
+Launch Method| Launch agent by connecting it to the controller
 
 Enable WebSocket connection if available.
 
-Save the configuration and open the agent's Status page.
+Save the configuration and open the agent Status page.
 
-Download the agent JAR on the Agent EC2:
+On the Agent EC2:
 
-```bash
 cd /home/ec2-user
 
+Download agent.jar:
+
 curl -sO http://YOUR_CONTROLLER_PUBLIC_IP:8080/jnlpJars/agent.jar
-```
 
-Connect the agent using the newly generated secret from the Jenkins agent Status page at detach mode:
+Connect the agent using the newly generated secret shown on the agent Status page:
 
-```bash
 nohup java -jar agent.jar \
 -url http://YOUR_CONTROLLER_PUBLIC_IP:8080/ \
 -secret YOUR_NEW_AGENT_SECRET \
@@ -435,129 +492,227 @@ nohup java -jar agent.jar \
 -webSocket \
 -workDir /home/ec2-user \
 > jenkins-agent.log 2>&1 &
-```
 
-Keep the agent process running while Jenkins jobs are using it.
+Check the agent process:
 
+ps -ef | grep agent.jar
 
-Make Jenkins and GitHub integration 
-Manage Jenkins - Plugins - Git server
+Check logs:
 
-For access token 
-GitHub - Profile - Developers - Personal Access token - Name - tick repo and workflow
+tail -f jenkins-agent.log
 
-Jenkins - Configure System - GitHub -name
-Add - Kind Secret Text - Credentials Sceret Git token 
+Keep the agent connected while Jenkins jobs are using it.
 
+Use secure controller-agent communication and protect the agent secret.
 
+Step 15: Configure GitHub and Jenkins Integration
 
-GitHub Commands
+Install Jenkins Plugins
 
-**Check modified files:**
-```bash
-cd django app
-git remote - v 
-git remote set url origin (url)
+Navigate to:
+
+Manage Jenkins → Plugins
+
+Install:
+
+- Git plugin
+- GitHub plugin
+- Pipeline plugin (if using Jenkinsfile)
+
+Generate GitHub Personal Access Token
+
+Navigate to:
+
+GitHub → Settings → Developer settings → Personal access tokens
+
+Generate a token with the permissions required for your repository integration.
+
+For private repository checkout, grant the required repository access.
+
+Add GitHub Credentials in Jenkins
+
+Navigate to:
+
+Manage Jenkins → Credentials → System → Global credentials → Add Credentials
+
+Configure:
+
+Setting| Value
+Kind| Secret text
+Secret| Your GitHub token
+ID| github-token
+Description| GitHub Personal Access Token
+
+Save the credentials.
+
+For GitHub checkout, use a credential type supported by your configured Git authentication method, such as username/password with a token as the password or an appropriate GitHub credential.
+
+Configure GitHub Webhook
+
+Navigate to:
+
+GitHub Repository → Settings → Webhooks → Add webhook
+
+Configure:
+
+Payload URL:
+http://YOUR_CONTROLLER_PUBLIC_IP:8080/github-webhook/
+
+Content type:
+application/json
+
+Events:
+Just the push event
+
+Enable GitHub hook trigger for GITScm polling in the Jenkins job.
+
+Use a properly secured, reachable Jenkins endpoint. Avoid unnecessarily exposing Jenkins administration to the public internet.
+
+Step 16: GitHub Commands
+
+Check the current remote repository:
+
 git remote -v
+
+Change remote URL if required:
+
+git remote set-url origin https://github.com/USERNAME/REPOSITORY.git
+
+Check modified files:
+
 git status
-```
 
+Add changes:
 
-**Add changes:**
-
-```bash
 git add .
-```
 
-**Commit changes:**
+Commit changes:
 
-```bash
-git commit -m "Update Django application and Docker configuration"
-```
+git commit -m "Update Django Todo application and Docker configuration"
 
-**Push changes to GitHub:**
+Push changes:
 
-```bash
 git push origin main
-```
 
-## Step 13: Create Jenkins Build Job
+Step 17: Create Jenkins Freestyle Build Job
 
 1. Open Jenkins.
-2. Select **New Item**.
-3. Enter the job name: `django-todo-deployment`.
-4. Select **Freestyle project**.
+2. Select New Item.
+3. Enter the job name: "django-todo-deployment".
+4. Select Freestyle project.
 5. Open Configure.
-Git - Git url - */(branch) - Credentials Select Own credentials for  Git integration 
-. Under Build Steps, select **Execute shell**.
+6. Under Source Code Management, select Git.
+7. Enter your GitHub repository URL.
+8. Select your GitHub credentials.
+9. Set branch specifier to "*/main".
+10. Under General, enable Restrict where this project can be run.
+11. Enter the agent label: "todo".
+12. Under Build Triggers, enable GitHub hook trigger for GITScm polling.
+13. Under Build Steps, select Execute shell.
 
+Jenkins Deployment Script
 
-Add the deployment script:
+Add:
 
-```bash
-sudo docker-compose down 
-sudo docker-compose up -d --forcerecreate --no-deps --build web
-```
+cd "$WORKSPACE"
 
-```bash
-sudo docker ps
-```
+docker compose up -d --build --force-recreate web
+
+docker ps
+
+docker compose ps
 
 Save the job.
 
-Click **Build Now** to execute the deployment.
+Click Build Now to execute the deployment.
 
+The Jenkins Agent must have Docker permissions, Docker Compose installed and the repository's docker-compose.yml file in the workspace.
 
-## Step 14: Verify Deployment
+Step 18: Verify Deployment
 
-Check the Jenkins build status:
+Check Jenkins build status:
 
-```text
 Jenkins → Your Job → Build History → Console Output
-```
 
 Expected result:
 
-```text
 Finished: SUCCESS
-``` 
 
-Open the application:
+Check running containers on the Agent EC2:
 
-```text
+docker ps
+
+Check Docker Compose:
+
+docker compose ps
+
+Access the Django application:
+
 http://YOUR_AGENT_PUBLIC_IP:8000/todos/
-```
+
+Update your GitHub repository and verify that Jenkins automatically triggers a new build through the webhook.
 
 ---
 
+Step 19: Important .gitignore Configuration
 
-### Important: Keep Virtual Environment Excluded
+Create or update ".gitignore":
 
-Add the following to `.gitignore`:
-
-```gitignore
 venv/
 .venv/
 __pycache__/
 *.pyc
 .env
 *.sqlite3
-```
+.idea/
+.vscode/
 
-This prevents your local Python virtual environment and unnecessary files from being pushed to GitHub.
+This prevents virtual environments, local databases and unnecessary files from being pushed to GitHub.
 
-## Important Notes
+Do not commit credentials, Django SECRET_KEY values or other sensitive configuration.
+
+Step 20: Important Project Notes
 
 - Jenkins Controller and Jenkins Agent can run on separate EC2 instances.
-- The Jenkins Agent needs Docker installed and permission to execute Docker commands.
-- The agent must be connected for Jenkins to deploy through that agent.
+- Jenkins Controller manages jobs and agents.
+- Jenkins Agent performs the actual build and deployment commands.
+- Docker and Docker Compose must be configured on the Agent.
+- GitHub Webhook can trigger Jenkins automatically after code changes.
+- Docker Compose provides one deployment approach.
+- Kubernetes provides a separate container orchestration deployment approach.
 - Docker containers continue running independently after a Jenkins job is deleted.
-- The SQLite database inside a container can be lost when the container is removed. Persistent storage is needed to retain application data.
-- Django's `runserver` is for development and demonstration, not production deployment. A production setup should use a production application server such as Gunicorn and an appropriate web server.
+- Jenkins configuration and jobs require persistent storage.
+- SQLite data inside a container can be lost when the container is removed unless persistent storage is configured.
+- Multiple Kubernetes replicas should use a shared database rather than independent SQLite files.
+- Django runserver is intended for development and demonstration. Use Gunicorn and an appropriate reverse proxy for production.
 - Restrict SSH, Jenkins and application ports to trusted sources.
+- Use secure credentials management and environment variables for secrets.
 
-## Project Author
+Future Improvements
 
-**Ajay Yadav**
+The following features can make this project more professional:
 
-DevOps Engineer | AWS | Docker | Jenkins | CI/CD
+1. Implement Jenkins Pipeline using Jenkinsfile.
+2. Automate Docker Hub image push through Jenkins.
+3. Automate Kubernetes deployment through Jenkins.
+4. Use Kubernetes ConfigMaps and Secrets.
+5. Configure persistent database storage.
+6. Configure Nginx as a reverse proxy.
+7. Enable HTTPS using SSL certificates.
+8. Add Prometheus and Grafana monitoring.
+9. Configure centralized application logging.
+10. Implement deployment rollback.
+
+Project Author
+
+Ajay Yadav
+
+DevOps Engineer | AWS | Linux | Docker | Jenkins | Kubernetes | CI/CD
+
+Project Summary
+
+This project demonstrates practical DevOps skills by automating the deployment of a Django Todo application on AWS EC2 using Jenkins CI/CD, GitHub, Docker and Docker Compose.
+
+It also demonstrates container orchestration using Kubernetes Deployments and Services.
+
+The project provides hands-on experience with Linux administration, AWS infrastructure, source code management, CI/CD automation, containerization and application deployment.
