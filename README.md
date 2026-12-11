@@ -254,12 +254,11 @@ Install Docker:
 sudo yum install -y docker
 
 Start and enable Docker:
+sudo systemctl enable docker
 
-sudo systemctl enable --now docker
+sudo systemctl enable docker
 
 Add the ec2-user to the Docker group:
-
-sudo usermod -aG docker ec2-user
 
 Log out and log back in for the group changes to take effect.
 
@@ -270,10 +269,6 @@ docker --version
 Verify Docker Compose:
 
 docker compose version
-
-The Jenkins Agent must have Docker and Docker Compose installed because deployment commands execute on the Agent.
-
-Note: Docker group access grants root-level privileges. Only trusted users should have this permission.
 
 Step 10: Build and Run Docker Image
 
@@ -410,36 +405,11 @@ Check Services:
 
 kubectl get services
 
-Check application logs:
-
-kubectl logs -l app=todo-app
-
-Check deployment status:
-
-kubectl rollout status deployment/todo-deployment
-
-Important Kubernetes Notes
-
-- A Kubernetes cluster must be installed and running before executing these commands.
-- Configure kubectl to connect to the correct cluster.
-- Kubernetes nodes must be able to pull the Docker Hub image.
-- Configure network and Security Group access for NodePort.
-- Three replicas using separate SQLite databases will not share application data. Use a shared database for a multi-replica deployment.
-
 Step 13: Install Jenkins on Controller EC2 Using Docker
 
 Pull Jenkins LTS:
 
-sudo docker pull jenkins/jenkins:lts
-
-Run Jenkins with persistent storage:
-
-sudo docker run -d \
---name jenkins \
---restart unless-stopped \
--p 8080:8080 \
--v jenkins_home:/var/jenkins_home \
-jenkins/jenkins:lts
+sudo docker pull jenkins/jenkins:latest
 
 Check the container:
 
@@ -447,7 +417,7 @@ sudo docker ps
 
 Get the initial administrator password:
 
-sudo docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+sudo docker exec (jenkins contaienr id) cat /var/jenkins_home/secrets/initialAdminPassword
 
 Open Jenkins:
 
@@ -493,17 +463,6 @@ nohup java -jar agent.jar \
 -workDir /home/ec2-user \
 > jenkins-agent.log 2>&1 &
 
-Check the agent process:
-
-ps -ef | grep agent.jar
-
-Check logs:
-
-tail -f jenkins-agent.log
-
-Keep the agent connected while Jenkins jobs are using it.
-
-Use secure controller-agent communication and protect the agent secret.
 
 Step 15: Configure GitHub and Jenkins Integration
 
@@ -525,7 +484,7 @@ Navigate to:
 
 GitHub → Settings → Developer settings → Personal access tokens
 
-Generate a token with the permissions required for your repository integration.
+Generate a token with the permissions required for your repository integration, select repo and workflow
 
 For private repository checkout, grant the required repository access.
 
@@ -544,29 +503,6 @@ ID| github-token
 Description| GitHub Personal Access Token
 
 Save the credentials.
-
-For GitHub checkout, use a credential type supported by your configured Git authentication method, such as username/password with a token as the password or an appropriate GitHub credential.
-
-Configure GitHub Webhook
-
-Navigate to:
-
-GitHub Repository → Settings → Webhooks → Add webhook
-
-Configure:
-
-Payload URL:
-http://YOUR_CONTROLLER_PUBLIC_IP:8080/github-webhook/
-
-Content type:
-application/json
-
-Events:
-Just the push event
-
-Enable GitHub hook trigger for GITScm polling in the Jenkins job.
-
-Use a properly secured, reachable Jenkins endpoint. Avoid unnecessarily exposing Jenkins administration to the public internet.
 
 Step 16: GitHub Commands
 
@@ -604,23 +540,16 @@ Step 17: Create Jenkins Freestyle Build Job
 6. Under Source Code Management, select Git.
 7. Enter your GitHub repository URL.
 8. Select your GitHub credentials.
-9. Set branch specifier to "*/main".
-10. Under General, enable Restrict where this project can be run.
-11. Enter the agent label: "todo".
-12. Under Build Triggers, enable GitHub hook trigger for GITScm polling.
-13. Under Build Steps, select Execute shell.
+9. Set branch specifier to "*/(branch name)".
+10. Under Build Steps, select Execute shell.
 
 Jenkins Deployment Script
 
 Add:
 
-cd "$WORKSPACE"
+sudo docker compose down
 
 docker compose up -d --build --force-recreate web
-
-docker ps
-
-docker compose ps
 
 Save the job.
 
@@ -650,7 +579,7 @@ Access the Django application:
 
 http://YOUR_AGENT_PUBLIC_IP:8000/todos/
 
-Update your GitHub repository and verify that Jenkins automatically triggers a new build through the webhook.
+After any Update at project just click Build Now and it will update automatically and delete old container and make new container.
 
 ---
 
@@ -671,38 +600,7 @@ This prevents virtual environments, local databases and unnecessary files from b
 
 Do not commit credentials, Django SECRET_KEY values or other sensitive configuration.
 
-Step 20: Important Project Notes
-
-- Jenkins Controller and Jenkins Agent can run on separate EC2 instances.
-- Jenkins Controller manages jobs and agents.
-- Jenkins Agent performs the actual build and deployment commands.
-- Docker and Docker Compose must be configured on the Agent.
-- GitHub Webhook can trigger Jenkins automatically after code changes.
-- Docker Compose provides one deployment approach.
-- Kubernetes provides a separate container orchestration deployment approach.
-- Docker containers continue running independently after a Jenkins job is deleted.
-- Jenkins configuration and jobs require persistent storage.
-- SQLite data inside a container can be lost when the container is removed unless persistent storage is configured.
-- Multiple Kubernetes replicas should use a shared database rather than independent SQLite files.
-- Django runserver is intended for development and demonstration. Use Gunicorn and an appropriate reverse proxy for production.
-- Restrict SSH, Jenkins and application ports to trusted sources.
-- Use secure credentials management and environment variables for secrets.
-
-Future Improvements
-
-The following features can make this project more professional:
-
-1. Implement Jenkins Pipeline using Jenkinsfile.
-2. Automate Docker Hub image push through Jenkins.
-3. Automate Kubernetes deployment through Jenkins.
-4. Use Kubernetes ConfigMaps and Secrets.
-5. Configure persistent database storage.
-6. Configure Nginx as a reverse proxy.
-7. Enable HTTPS using SSL certificates.
-8. Add Prometheus and Grafana monitoring.
-9. Configure centralized application logging.
-10. Implement deployment rollback.
-
+ 
 Project Author
 
 Ajay Yadav
