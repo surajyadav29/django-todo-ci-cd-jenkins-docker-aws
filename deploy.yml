@@ -29,7 +29,6 @@ kind: Service
 metadata:
   name: todo-service
 spec:
-  type: NodePort
   selector:
     app: todo-app
   ports:
