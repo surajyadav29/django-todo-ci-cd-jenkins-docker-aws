@@ -348,7 +348,7 @@ Push the image:
 
 docker push ajay2929/todo-app:01
 
-Create the Kubernetes manifest:
+Create the Kubernetes:
 
 vi deploy.yml
 
@@ -376,6 +376,7 @@ spec:
           ports:
             - containerPort: 8000
 ---
+
 apiVersion: v1
 kind: Service
 metadata:
